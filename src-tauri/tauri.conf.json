@@ -1,0 +1,54 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Glass Memo",
+  "version": "0.1.0",
+  "identifier": "com.k3studio.glassmemo",
+  "build": {
+    "frontendDist": "../dist",
+    "beforeDevCommand": "",
+    "beforeBuildCommand": ""
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "글래스 메모장",
+        "width": 980,
+        "height": 680,
+        "minWidth": 320,
+        "minHeight": 360,
+        "resizable": true,
+        "center": true,
+        "alwaysOnTop": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis", "msi"],
+    "publisher": "K3 STUDIO",
+    "category": "Productivity",
+    "shortDescription": "Liquid glass always-on-top memo pad",
+    "longDescription": "A memo pad with a liquid glass look (WebGL shader) that can stay always on top of other windows. Multiple memos, white/black themes, window opacity, autosave to local storage, search, .txt/.md export and import, tray icon and optional autostart.",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.png",
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "wix": {
+        "language": "ko-KR"
+      },
+      "nsis": {
+        "languages": ["Korean", "English"],
+        "displayLanguageSelector": false
+      }
+    }
+  }
+}

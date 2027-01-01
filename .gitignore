@@ -1,0 +1,11 @@
+# Tauri build output
+src-tauri/target/
+src-tauri/gen/
+
+# OS / editor files
+.DS_Store
+Thumbs.db
+*.log
+
+# local icon preview (not part of the app)
+icon_preview.png
