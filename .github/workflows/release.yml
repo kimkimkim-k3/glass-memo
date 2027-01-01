@@ -29,7 +29,9 @@ jobs:
       - name: Rust cache
         uses: swatinem/rust-cache@v2
         with:
-          workspaces: "./src-tauri -> target"      - name: Build and release with Tauri
+          workspaces: "./src-tauri -> target"
+
+      - name: Build and release with Tauri
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -48,5 +50,3 @@ jobs:
             메모는 이 PC의 앱 저장소(localStorage)에만 보관되며 서버로 전송되지 않습니다. 무료 · 보증 없음(AS-IS).
           releaseDraft: false
           prerelease: false
-
-
