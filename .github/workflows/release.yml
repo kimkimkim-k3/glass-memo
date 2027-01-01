@@ -1,0 +1,52 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js (for Tauri CLI)
+        uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"      - name: Build and release with Tauri
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: v__VERSION__
+          releaseName: "Glass Memo v__VERSION__"
+          releaseBody: |
+            글래스 메모장(Glass Memo) v__VERSION__ Windows 설치파일입니다.
+
+            리퀴드 글래스(WebGL) 껍데기에 항상 위 고정(📌), 화이트/블랙 테마, 창 투명도, 여러 메모와 실시간 자동 저장을 담은 메모장입니다.
+
+            - `*-setup.exe` — NSIS 설치 프로그램 (추천)
+            - `*.msi` — MSI 설치 패키지
+
+            설치할 때 Windows SmartScreen 경고가 뜨면 **추가 정보 → 실행**을 누르세요.
+            메모는 이 PC의 앱 저장소(localStorage)에만 보관되며 서버로 전송되지 않습니다. 무료 · 보증 없음(AS-IS).
+          releaseDraft: false
+          prerelease: false
+
+
