@@ -30,6 +30,16 @@ fn show_main(app: &AppHandle) {
     }
 }
 
+/// Safety valve for click-through mode: releases the cursor lock, restores the window
+/// and tells the web UI so its lock button stays in sync.
+fn release_click_through(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.set_ignore_cursor_events(false);
+    }
+    show_main(app);
+    let _ = app.emit("click-through-changed", false);
+}
+
 /// Applies the always-on-top flag to the window and keeps state + tray check item in sync.
 fn apply_aot(app: &AppHandle, enabled: bool) -> bool {
     if let Some(window) = app.get_webview_window("main") {
@@ -108,8 +118,9 @@ fn set_autostart(app: AppHandle, enabled: bool) -> Result<bool, String> {
 fn build_tray(app: &tauri::App) -> tauri::Result<CheckMenuItem<Wry>> {
     let open = MenuItem::with_id(app, "tray-open", "열기", true, None::<&str>)?;
     let aot = CheckMenuItem::with_id(app, "tray-aot", "항상 위 고정", true, true, None::<&str>)?;
+    let ct = MenuItem::with_id(app, "tray-ct", "클릭 통과 해제", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "tray-quit", "종료", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&open, &aot, &quit])?;
+    let menu = Menu::with_items(app, &[&open, &aot, &ct, &quit])?;
 
     let mut builder = TrayIconBuilder::with_id("glass-memo")
         .menu(&menu)
@@ -129,6 +140,7 @@ fn build_tray(app: &tauri::App) -> tauri::Result<CheckMenuItem<Wry>> {
                 let value = apply_aot(app, !current);
                 let _ = app.emit("aot-changed", value);
             }
+            "tray-ct" => release_click_through(app),
             "tray-quit" => app.exit(0),
             _ => {}
         })
@@ -167,6 +179,7 @@ pub fn run() {
             MacosLauncher::LaunchAgent,
             Some(vec!["--minimized"]),
         ))
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .manage(AppState::default())
         .invoke_handler(tauri::generate_handler![
             set_always_on_top,

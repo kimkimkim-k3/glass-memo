@@ -1,513 +1,351 @@
 <!doctype html>
-<html lang="ko" data-theme="light"><head><meta charset="utf-8">
-<title>글래스 메모장</title>
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script>try{var s=JSON.parse(localStorage.getItem('glass-memo-settings'));document.documentElement.setAttribute('data-theme',s&&s.theme==='dark'?'dark':'light')}catch(e){}</script>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Glass Note</title>
 <style>
-:root{--bg:#eef3fb;--ink:#14203a;--mute:#46536f;--glass:rgba(255,255,255,.22);--edge:rgba(255,255,255,.85);--a:#9dc6ff;--b:#ffb9d3;--c:#a6ecd9;--accent:#2563eb;--shadow:0 18px 50px rgba(20,30,80,.18);--spring:cubic-bezier(.22,1,.36,1);color-scheme:light}
-:root[data-theme=dark]{--bg:#0a0c14;--ink:#f1f4ff;--mute:#a3aece;--glass:rgba(30,34,52,.38);--edge:rgba(255,255,255,.20);--a:#2c3d8f;--b:#6b2c63;--c:#0d5c63;--accent:#8fb3ff;--shadow:0 18px 50px rgba(0,0,0,.45);color-scheme:dark}
-*{box-sizing:border-box;margin:0}
-html,body{height:100%}
-body{background:var(--bg);color:var(--ink);font:400 14px/1.6 system-ui,'Segoe UI','Malgun Gothic','Apple SD Gothic Neo',sans-serif;height:100vh;padding:14px;overflow:hidden;display:flex}
-.blob{position:fixed;width:55vmax;height:55vmax;border-radius:50%;filter:blur(3px);z-index:-1;animation:drift 40s ease-in-out infinite alternate}
-@keyframes drift{to{transform:translate(6vw,4vh) scale(1.08)}}
-main{position:relative;width:100%;max-width:1240px;margin:auto;display:grid;gap:16px;grid-template-columns:300px minmax(0,1fr);height:100%;min-height:0}
-main.compact{grid-template-columns:minmax(0,1fr)}
-main.compact #side{display:none}
-@media(max-width:640px){main{grid-template-columns:minmax(0,1fr)}main:not(.compact) #side{position:absolute;inset:0 auto 0 0;width:min(292px,calc(100% - 12px));z-index:6}}
-.glass{background:var(--glass);backdrop-filter:blur(10px) saturate(180%);-webkit-backdrop-filter:blur(10px) saturate(180%);border-radius:26px;box-shadow:inset 1px 1px 1px var(--edge),inset -1px -1px 1px var(--edge),inset 0 0 24px rgba(255,255,255,.10),var(--shadow);position:relative;padding:16px}
-.glass::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;mix-blend-mode:soft-light;opacity:var(--o,0);transition:opacity .8s ease;background:radial-gradient(560px circle at var(--x,50%) var(--y,50%),rgba(255,255,255,.55),rgba(255,255,255,.22) 35%,transparent 75%)}
-.gl .blob{display:none}
-.gl main .glass,.gl #pill{backdrop-filter:none;-webkit-backdrop-filter:none;background:none}
-.gl main .glass{box-shadow:var(--shadow)}
-button,input,textarea{font:inherit;color:inherit}
-button{cursor:pointer;border:0;background:var(--glass);border-radius:99px;padding:7px 13px;box-shadow:inset 0 0 0 1px var(--edge);transition:transform .35s var(--spring),background .25s,box-shadow .25s;white-space:nowrap}
-button:hover{filter:brightness(1.06)}button:active{transform:scale(.97)}
-:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.primary{background:rgba(255,255,255,.78);box-shadow:0 6px 18px rgba(20,30,80,.16),inset 0 1px 0 #fff;color:#111a30;font-weight:600}
-:root[data-theme=dark] .primary{background:color-mix(in srgb,var(--accent) 74%,#0b1020);color:#0a0f1f;box-shadow:0 6px 18px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.35)}
-button[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 22%,var(--glass));box-shadow:inset 0 0 0 1px var(--accent)}
-button[aria-pressed=false].toggle{opacity:.62}
-[hidden]{display:none!important}
-#side{display:flex;flex-direction:column;gap:10px;min-height:0;min-width:0;padding:16px 14px 12px}
-.side-head{display:flex;align-items:center;gap:8px}
-.side-head h2{font-size:20px;font-weight:600;line-height:1.2}
-#count{color:var(--mute);font-size:12px;margin-right:auto}
-#newBtn{padding:7px 12px}
-#q{width:100%;min-width:0;border:0;border-radius:14px;padding:9px 12px;background:var(--glass);box-shadow:inset 0 0 0 1px var(--edge)}
-#q::placeholder{color:var(--mute);opacity:.85}
-#list{list-style:none;padding:0;margin:0;flex:1;min-height:70px;overflow-y:auto;display:grid;gap:8px;align-content:start;position:relative;padding-right:2px}
-#list::-webkit-scrollbar,#body::-webkit-scrollbar{width:8px}
-#list::-webkit-scrollbar-thumb,#body::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--edge) 55%,transparent);border-radius:99px}
-#pill{position:absolute;top:0;left:0;z-index:2;pointer-events:none;border-radius:16px;background:rgba(255,255,255,.06);box-shadow:inset 1px 2px 2px var(--edge),inset -1px -2px 6px var(--edge),0 8px 18px rgba(30,50,120,.25)}
-.gl #pill{box-shadow:none}
-.memo-item{width:100%;text-align:left;display:block;border-radius:16px;border-left:4px solid var(--k);padding:9px 12px;animation:pop .42s var(--spring) backwards;overflow-wrap:anywhere;background:var(--glass);box-shadow:inset 0 0 0 1px var(--edge)}
-.memo-item .mi-head{display:flex;align-items:center;gap:2px;min-width:0}
-.mi-pin{flex:none;font-size:11px}
-.mi-title{display:block;font-weight:600;font-size:14px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mi-sub{display:block;color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
-.memo-item[aria-current=true]{background:color-mix(in srgb,var(--k) 14%,var(--glass))}
-.empty{color:var(--mute);font-size:13px;padding:8px 4px}
-@keyframes pop{from{opacity:0;transform:translateY(4px)}}
-.side-tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border-top:1px solid color-mix(in srgb,var(--edge) 55%,transparent);padding-top:10px}
-.side-tools button{padding:6px 11px;font-size:12.5px}
-.opt{display:flex;align-items:center;gap:7px;width:100%;margin-top:2px;font-size:12.5px;color:var(--mute);cursor:pointer}
-.opt input[type=checkbox]{width:17px;height:17px;padding:0;margin:0;flex:none;accent-color:var(--accent)}
-#status{width:100%;color:var(--mute);font-size:11.5px;line-height:1.4}
-#edit{display:flex;flex-direction:column;gap:8px;min-height:0;min-width:0;padding:14px 14px 10px}
-.topbar{display:flex;align-items:center;gap:8px}
-#title{flex:1;min-width:0;font-size:20px;font-weight:600;background:transparent;border:0;border-radius:12px;padding:6px 10px;outline:none;text-overflow:ellipsis}
-#title:focus{background:var(--glass);box-shadow:inset 0 0 0 1px var(--edge)}
-#title::placeholder{color:var(--mute);opacity:.8;font-weight:400}
-#delBtn.confirm{background:#e5484d;color:#fff;box-shadow:inset 0 0 0 1px #ff9a9d}
-#body{flex:1;width:100%;min-height:0;resize:none;border:0;outline:0;background:transparent;border-radius:16px;padding:8px 10px;font-size:15px;line-height:1.75;overflow:auto;white-space:pre-wrap;transition:background .25s,box-shadow .25s}
-#body:focus{background:color-mix(in srgb,var(--glass) 55%,transparent);box-shadow:inset 0 0 0 1px var(--edge)}
-#body::placeholder{color:var(--mute);opacity:.8}
-.statusbar{display:flex;align-items:center;gap:10px;padding:0 6px;color:var(--mute);font-size:12px;min-height:24px}
-#meta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;font-variant-numeric:tabular-nums}
-.opbox{margin-left:auto;display:flex;align-items:center;gap:7px;white-space:nowrap;cursor:pointer}
-.opbox input[type=range]{width:104px;padding:0;margin:0;accent-color:var(--accent);background:transparent;box-shadow:none;cursor:pointer}
-#opVal{min-width:34px;text-align:right;font-variant-numeric:tabular-nums}
-@media(max-width:880px){.lbl{display:none!important}}
-@media(max-width:600px){body{padding:8px}#title{font-size:17px}.opbox input[type=range]{width:70px}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-</style></head><body>
-<div class="blob" style="background:var(--a);top:-20vmax;left:-10vmax"></div>
-<div class="blob" style="background:var(--b);bottom:-20vmax;right:-10vmax;animation-delay:-7s"></div>
-<div class="blob" style="background:var(--c);top:35%;left:25%;width:30vmax;height:30vmax;animation-delay:-12s"></div>
-<main id="app">
-<aside class="glass" id="side">
-<div class="side-head"><h2>메모</h2><span id="count">0개</span><button type="button" class="primary" id="newBtn" title="새 메모 (Ctrl+N)">＋ 새 메모</button></div>
-<input id="q" type="search" placeholder="메모 검색 (제목·내용)" aria-label="메모 검색" autocomplete="off">
-<ul id="list" aria-label="메모 목록"></ul>
-<div class="side-tools">
-<button type="button" id="expTxt" title="지금 메모를 .txt 파일로 저장">.txt 저장</button>
-<button type="button" id="expMd" title="지금 메모를 .md 파일로 저장">.md 저장</button>
-<button type="button" id="impBtn" title=".txt / .md 파일을 새 메모로 불러오기">불러오기</button>
-<input id="file" type="file" accept=".txt,.md,.markdown,text/plain,text/markdown" hidden>
-<label class="opt" id="autoRow" hidden><input type="checkbox" id="auto"><span>Windows 시작 시 자동 실행 (트레이에서 조용히 시작)</span></label>
-<small id="status" role="status">이 브라우저에 저장됨 · v0.1.0</small>
-</div>
-</aside>
-<section class="glass" id="edit">
-<header class="topbar">
-<button type="button" id="sideToggle" title="메모 목록 접기/펴기" aria-label="메모 목록 접기/펴기" aria-expanded="true">☰</button>
-<input id="title" placeholder="제목 없음 (비우면 첫 줄이 제목)" aria-label="메모 제목" maxlength="120" spellcheck="false" autocomplete="off">
-<button type="button" id="notePin" class="toggle" aria-pressed="false" title="이 메모를 목록 맨 위에 고정"><span class="ico">📎</span><span class="lbl"> 고정</span></button>
-<button type="button" id="aotBtn" class="toggle" aria-pressed="true" title="다른 창 위에 항상 표시 (기본 켜짐)"><span class="ico">📌</span><span class="lbl"> 항상 위</span></button>
-<button type="button" id="themeBtn" title="화이트 / 블랙 테마 전환"><span class="ico">☀️</span><span class="lbl"> 화이트</span></button>
-<button type="button" id="delBtn" title="이 메모 삭제 (두 번 눌러 확인)"><span class="ico">🗑</span><span class="lbl"> 삭제</span></button>
-</header>
-<textarea id="body" placeholder="여기에 메모를 입력하세요…" aria-label="메모 내용" spellcheck="false"></textarea>
-<footer class="statusbar">
-<span id="meta" role="status"></span>
-<label class="opbox" title="창 투명도 (60%~100%) — 숫자 옆 슬라이더를 움직여요"><span>투명도</span><input id="op" type="range" min="60" max="100" step="5" value="100" aria-label="창 투명도"><span id="opVal">100%</span></label>
-</footer>
+:root{--ink:#14202e;--sub:#536276;--line:#14202e1a;--hover:#ffffff66;--accent:#1769e0;color-scheme:light}
+[data-theme=dark]{--ink:#eef3fa;--sub:#98a6b9;--line:#ffffff17;--hover:#ffffff12;--accent:#7cb6ff;color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:transparent!important}
+body{font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
+#app{position:fixed;inset:0;display:grid;place-items:center}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+.win{position:relative;width:min(780px,calc(100vw - 24px));height:min(540px,calc(100vh - 24px));border-radius:26px;display:flex;flex-direction:column;padding:8px;transition:width .42s cubic-bezier(.22,.8,.2,1)}
+.mini .win{width:min(340px,calc(100vw - 24px))}
+header{display:flex;align-items:center;gap:4px;height:42px;padding:0 2px 6px}
+.name{flex:1;font-weight:650;letter-spacing:-.01em;padding-left:6px;white-space:nowrap;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;border-radius:11px;transition:background .2s,color .2s,transform .15s}
+button:hover{background:var(--hover)}button:active{transform:scale(.96)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.ic{width:32px;height:32px;display:grid;place-items:center;flex:none}
+svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.ic[aria-pressed=true]{color:var(--accent);background:var(--hover)}
+main{flex:1;display:flex;gap:8px;min-height:0}
+aside{width:224px;flex:none;border-radius:19px;padding:8px;display:flex;flex-direction:column;gap:6px;overflow:hidden;transition:width .42s cubic-bezier(.22,.8,.2,1)}
+.mini aside{width:52px;padding:8px 6px}
+.new{height:36px;display:flex;align-items:center;gap:9px;padding:0 11px;white-space:nowrap;flex:none}
+#list{position:relative;flex:1;overflow:hidden auto;scrollbar-width:none}
+#pill{position:absolute;left:0;right:0;top:0;height:52px;border-radius:14px;pointer-events:none;transition:transform .34s cubic-bezier(.22,.8,.2,1)}
+.item{position:relative;display:flex;align-items:center;gap:10px;width:100%;height:52px;margin-bottom:2px;padding:0 11px;text-align:left}
+.item:active{transform:none}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;box-shadow:inset 0 1px 1px #fff9}
+.mini .item{padding:0 15px}
+.txt{min-width:0;flex:1;line-height:1.35;transition:opacity .2s}
+.txt b,.txt small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.txt b{font-weight:600}.txt small{color:var(--sub);font-size:12px}
+.mini .txt,.mini .new span{opacity:0;pointer-events:none}
+article{flex:1;min-width:0;display:flex;flex-direction:column;padding:12px 14px 4px;transition:opacity .18s}
+article.swap{opacity:0;transition:none}
+input[type=text],textarea{font:inherit;color:inherit;background:none;border:0;width:100%;caret-color:var(--accent)}
+#title{font-size:22px;font-weight:700;letter-spacing:-.025em;border-radius:6px}
+#body{flex:1;resize:none;margin-top:10px;line-height:1.8;border-radius:6px}
+::placeholder{color:var(--sub);opacity:.7}
+.meta{display:flex;justify-content:space-between;align-items:center;color:var(--sub);font-size:12px}
+.meta button{padding:3px 9px}
+footer{display:flex;align-items:center;gap:10px;padding:8px 10px 2px;font-size:12px;color:var(--sub);white-space:nowrap}
+#op{flex:1;max-width:170px;margin-left:auto;accent-color:var(--accent);cursor:pointer}
+output{width:36px;text-align:right;font-variant-numeric:tabular-nums}
+#toast{position:absolute;left:50%;bottom:46px;transform:translate(-50%,6px);opacity:0;pointer-events:none;background:var(--ink);color:#8a96a8;padding:7px 13px;border-radius:11px;font-size:12px;width:max-content;max-width:90%;transition:.25s}
+[data-theme=light] #toast{color:#fff}[data-theme=dark] #toast{color:#0b111a}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+.nogl .win,.nogl aside,.nogl #pill{background:#ffffff73;backdrop-filter:blur(24px) saturate(1.6);box-shadow:inset 0 1px #fff8,0 12px 40px #0002}
+[data-theme=dark] .nogl .win,[data-theme=dark] .nogl aside,[data-theme=dark] .nogl #pill{background:#1a223099;box-shadow:inset 0 1px #fff2}
+@media (max-width:560px){aside{width:150px}.name{font-size:13px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+header,.name{cursor:grab;user-select:none}
+.tip{position:relative}.tip::after{content:attr(data-tip);position:absolute;top:38px;right:-40px;width:210px;padding:8px 10px;border-radius:11px;background:var(--ink);color:#fff;font-size:12px;line-height:1.5;opacity:0;pointer-events:none;transition:opacity .2s;z-index:5}
+[data-theme=dark] .tip::after{color:#0b111a}.tip:hover::after,.tip:focus-visible::after{opacity:1}
+#cats{display:flex;flex-wrap:wrap;gap:3px;max-height:84px;overflow:auto;flex:none}
+#cats button,.meta button,.meta select,.seg button{display:flex;align-items:center;gap:5px;padding:2px 8px;font-size:12px}
+[aria-pressed=true]{background:var(--hover)}.mini #cats,.mini #catForm{display:none!important}
+#catForm{display:flex;flex-wrap:wrap;gap:5px;align-items:center;flex:none}#catForm[hidden]{display:none}
+#catName,.row input{border-bottom:1px solid var(--line)!important}
+#catForm input[type=color]{width:26px;height:22px;border:0;background:none}
+.item{cursor:pointer;user-select:none;touch-action:pan-y}.item.drag{opacity:.55;cursor:grabbing}
+.seg{display:flex;gap:2px;align-self:flex-start;margin-bottom:6px}
+#checks{flex:1;min-height:0;overflow:auto;margin-top:8px}
+.row{display:flex;align-items:center;gap:8px;padding:2px 0}.row input[type=checkbox]{accent-color:var(--accent);width:15px;height:15px;flex:none}
+.row.done input[type=text]{text-decoration:line-through;color:var(--sub)}
+#addItem{font-size:12px;color:var(--sub);padding:3px 8px}
+.meta{gap:4px;flex-wrap:wrap}.meta select{font:inherit;font-size:12px;color:inherit;background:transparent;border:0;max-width:110px}
+select option{background:Canvas;color:CanvasText}
+#editor.mix #body{flex:0 0 35%}#editor [hidden],#empty[hidden]{display:none!important}
+#empty{margin:auto;color:var(--sub)}article[hidden]{display:none}
+body.web{background:#dfe6ef!important}[data-theme=dark] body.web{background:#05070b!important}
+</style>
+</head>
+<body>
+<div id="app">
+<canvas id="gl" aria-hidden="true"></canvas>
+<section class="win" id="win">
+ <header data-tauri-drag-region>
+  <button class="ic" id="side" aria-label="사이드바 접기"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M9 4v16"/></svg></button>
+  <div class="name" data-tauri-drag-region>Glass Note</div>
+  <button class="ic tip" id="lock" aria-label="클릭 통과 잠금" data-tip="클릭 통과: 클릭이 메모 뒤의 창으로 전달됩니다. Ctrl+Shift+M으로 해제하세요."><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button>
+  <button class="ic" id="keys" aria-label="전역 단축키 Ctrl+Shift+M" title="전역 단축키 Ctrl+Shift+M"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="3"/><path d="M7 10h.01M11 10h.01M15 10h.01M8 14h8"/></svg></button>
+  <button class="ic" id="pin" title="항상 위에 고정" aria-label="항상 위에 고정"><svg viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3 3v2H7v-2l3-3zM12 15v6"/></svg></button>
+  <button class="ic" id="theme" title="테마 전환" aria-label="테마 전환"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
+  <button class="ic" id="min" title="최소화" aria-label="최소화"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button>
+  <button class="ic" id="close" title="트레이로 숨기기 (완전 종료는 트레이 메뉴)" aria-label="트레이로 숨기기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+ </header>
+ <main>
+  <aside id="aside">
+   <button class="new" id="add" aria-label="새 메모"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>새 메모</span></button>
+   <div id="cats"></div>
+   <div id="catForm" hidden><input type="text" id="catName" placeholder="카테고리 이름" maxlength="12"><input type="color" id="catColor" value="#a58bfa" aria-label="색상"><button id="catSave">추가</button></div>
+   <div id="list"><div id="pill"></div></div>
+  </aside>
+  <article id="editor">
+   <div class="seg" id="seg"><button data-m="t">메모</button><button data-m="c">체크리스트</button><button data-m="m">혼합</button></div>
+   <input type="text" id="title" placeholder="제목" aria-label="제목">
+   <textarea id="body" placeholder="여기에 적어 보세요" aria-label="내용"></textarea>
+   <div id="checks"><div id="rows"></div><button id="addItem">+ 항목 추가</button></div>
+   <div class="meta"><select id="cat" aria-label="카테고리"></select><span id="count"></span><button id="up" aria-label="위로 이동">↑</button><button id="down" aria-label="아래로 이동">↓</button><button id="del">삭제</button></div>
+  </article>
+  <div id="empty" hidden>이 분류에 메모가 없어요</div>
+ </main>
+ <footer><label for="op">투명도</label><input type="range" id="op" min="60" max="100"><output id="opv"></output></footer>
+ <div id="toast" role="status"></div>
 </section>
-</main>
+</div>
 <script>
-const $=id=>document.getElementById(id),root=document.documentElement,mainEl=$('app'),listEl=$('list'),sideEl=$('side');
-const T=window.__TAURI__?.core,W=window.__TAURI__?.window,EV=window.__TAURI__?.event;
-const invoke=(cmd,args)=>T?T.invoke(cmd,args):Promise.resolve();
-const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}};
-const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
-const COLORS=['#3b82f6','#ec4899','#10b981','#f59e0b','#8b5cf6'];
-const el=(tag,text,cls)=>{const n=document.createElement(tag);n.textContent=text||'';if(cls)n.className=cls;return n};
-const uid=()=>{try{return crypto.randomUUID()}catch(e){return 'm-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10)}};
-const clock=ts=>{const d=new Date(ts||Date.now()),p=n=>String(n).padStart(2,'0');return `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`};
-const fmtTime=ts=>{const d=new Date(ts),p=n=>String(n).padStart(2,'0'),now=new Date();return d.toDateString()===now.toDateString()?`${p(d.getHours())}:${p(d.getMinutes())}`:`${d.getMonth()+1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`};
-
-/* ---------- 설정 (테마 · 항상 위 · 투명도 · 사이드바) ---------- */
-const firstRun=localStorage.getItem('glass-memo-settings')===null;
-const cfg=Object.assign({theme:'light',aot:true,opacity:100,sidebar:true},load('glass-memo-settings',{}));
-if(cfg.theme!=='dark')cfg.theme='light';
-cfg.aot=cfg.aot!==false;
-cfg.sidebar=cfg.sidebar!==false;
-cfg.opacity=Math.min(100,Math.max(60,Math.round(Number(cfg.opacity))||100));
-if(firstRun&&window.innerWidth<640)cfg.sidebar=false;
-const saveCfg=()=>store('glass-memo-settings',cfg);
-
-/* ---------- 메모 데이터 ---------- */
-let colorIdx=0;
-let memos=load('glass-memo-memos',null);
-const fresh=!Array.isArray(memos);
-if(fresh){
-  memos=[{id:uid(),title:'글래스 메모장',body:'여기에 메모를 적어 보세요.\n\n· 📌 항상 위 — 다른 창 위에 항상 떠 있기 (기본 켜짐, 끄고 켤 수 있어요)\n· ☀️ 화이트 / 🌙 블랙 — 테마 전환\n· 하단 투명도 슬라이더 — 창을 비스듬히 비추기 (60~100%)\n· ☰ — 메모 목록 접기 (좁은 스티커 모드)\n· 입력하는 즉시 이 PC에 자동 저장됩니다.',color:COLORS[0],pinned:false,created:Date.now(),updated:Date.now()}];
-}
-const seen=new Set();
-memos=memos.filter(m=>m&&typeof m==='object').map((m,i)=>{
-  let id=(typeof m.id==='string'&&m.id&&!seen.has(m.id))?m.id:uid();seen.add(id);
-  return {id,title:typeof m.title==='string'?m.title:'',body:typeof m.body==='string'?m.body:'',color:COLORS.includes(m.color)?m.color:COLORS[i%COLORS.length],pinned:!!m.pinned,created:Number(m.created)||Date.now(),updated:Number(m.updated)||Number(m.created)||Date.now()};
-});
-if(!memos.length)memos.push({id:uid(),title:'',body:'',color:COLORS[0],pinned:false,created:Date.now(),updated:Date.now()});
-colorIdx=memos.length;
-memos.sort((a,b)=>b.updated-a.updated);
-memos=[...memos.filter(m=>m.pinned),...memos.filter(m=>!m.pinned)];
-let activeId=load('glass-memo-active',null);
-if(!memos.some(m=>m.id===activeId))activeId=memos[0].id;
-let lastSaved=memos.find(m=>m.id===activeId).updated;
-
-const cur=()=>memos.find(m=>m.id===activeId)||null;
-function autoTitle(m){const l=m.body.split(/\r?\n/).find(x=>x.trim());return l?l.trim().replace(/^#+\s*/,'').slice(0,60):''}
-function displayTitle(m){return m.title.trim()||autoTitle(m)||'제목 없는 메모'}
-function snippet(m){
-  const src=m.title.trim()?m.body:m.body.split(/\r?\n/).filter(x=>x.trim()).slice(1).join(' ');
-  const s=src.replace(/\s+/g,' ').trim();
-  return s?(s.length>44?s.slice(0,44)+'…':s):'내용 없음';
-}
-function saveMemos(){
-  store('glass-memo-memos',memos.map(({id,title,body,color,pinned,created,updated})=>({id,title,body,color,pinned,created,updated})));
-  lastSaved=Date.now();paintMeta();
-}
-function paintMeta(){
-  const m=cur();if(!m)return;
-  const b=m.body,chars=[...b].length,nospace=[...b.replace(/\s/g,'')].length,lines=b.split('\n').length;
-  $('meta').textContent=`글자 ${chars} · 공백 제외 ${nospace} · ${lines}줄 · 저장 ${clock(lastSaved)}`;
-}
-function paintPins(){
-  const m=cur(),pin=!!(m&&m.pinned);
-  $('notePin').setAttribute('aria-pressed',String(pin));
-  $('notePin').querySelector('.lbl').textContent=pin?' 고정됨':' 고정';
-  $('notePin').title=pin?'이 메모가 목록 맨 위에 고정됨 — 누르면 해제':'이 메모를 목록 맨 위에 고정';
-  $('aotBtn').setAttribute('aria-pressed',String(!!cfg.aot));
-  $('aotBtn').title=cfg.aot?'항상 위: 켜짐 — 다른 창 위에 항상 떠 있음 (누르면 끄기)':'항상 위: 꺼짐 — 누르면 다른 창 위에 고정';
-  $('themeBtn').firstElementChild.textContent=cfg.theme==='dark'?'🌙':'☀️';
-  $('themeBtn').querySelector('.lbl').textContent=cfg.theme==='dark'?' 블랙':' 화이트';
-  $('themeBtn').setAttribute('aria-label','테마 전환 (현재 '+(cfg.theme==='dark'?'블랙':'화이트')+')');
-}
-
-/* ---------- 메모 목록 ---------- */
-const pill=el('div');pill.id='pill';
-function renderList(){
-  const q=$('q').value.trim().toLowerCase();
-  const items=q?memos.filter(m=>(m.title+'\n'+m.body).toLowerCase().includes(q)):memos;
-  $('count').textContent=q?`${items.length}/${memos.length}개`:`${memos.length}개`;
-  const lis=items.map((m,i)=>{
-    const li=el('li'),b=el('button','','memo-item');b.type='button';
-    b.dataset.id=m.id;b.style.setProperty('--k',m.color);b.style.animationDelay=Math.min(i,8)*30+'ms';b.title=displayTitle(m);
-    if(m.id===activeId){b.classList.add('on');b.setAttribute('aria-current','true')}
-    const head=el('span','','mi-head');
-    if(m.pinned)head.append(el('span','📌','mi-pin'));
-    head.append(el('span',displayTitle(m),'mi-title'));
-    b.append(head,el('small',snippet(m)+' · '+fmtTime(m.updated),'mi-sub'));
-    b.onclick=()=>selectMemo(m.id);
-    li.append(b);return li;
-  });
-  listEl.replaceChildren(...(items.length?lis:[el('li',q?'검색 결과가 없어요.':'메모가 없어요. 새 메모를 눌러 보세요.','empty')]));
-  listEl.append(pill);
-  move();
-}
-function updateItem(m){
-  const b=listEl.querySelector(`.memo-item[data-id="${m.id}"]`);if(!b)return;
-  const t=b.querySelector('.mi-title'),s=b.querySelector('.mi-sub');
-  if(t)t.textContent=displayTitle(m);b.title=displayTitle(m);
-  if(s)s.textContent=snippet(m)+' · '+fmtTime(m.updated);
-}
-let listTimer=0;
-function edited(){
-  const m=cur();if(!m)return;
-  m.title=$('title').value;m.body=$('body').value;m.updated=Date.now();
-  saveMemos();
-  if($('q').value.trim()){clearTimeout(listTimer);listTimer=setTimeout(renderList,160)}
-  else updateItem(m);
-}
-function selectMemo(id,focus=true){
-  if(!memos.some(m=>m.id===id))return;
-  resetDel();
-  activeId=id;store('glass-memo-active',id);
-  const m=cur();lastSaved=m.updated;
-  listEl.querySelectorAll('.memo-item').forEach(b=>{const on=b.dataset.id===id;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current')});
-  $('title').value=m.title;$('body').value=m.body;
-  paintMeta();paintPins();
-  const b=listEl.querySelector('.memo-item.on');if(b)b.scrollIntoView({block:'nearest'});
-  move();
-  if(!mainEl.classList.contains('compact')&&window.innerWidth<=640)setCompact(true,false);
-  if(focus&&T)$('body').focus();
-}
-function setCompact(v,persist=true){
-  mainEl.classList.toggle('compact',v);
-  $('sideToggle').setAttribute('aria-expanded',String(!v));
-  if(persist){cfg.sidebar=!v;saveCfg()}
-  if(v){A=B=from=goal=null}
-  else{A=null;B=null;from=null;goal=null;move()}
-}
-function newMemo(){
-  const m={id:uid(),title:'',body:'',color:COLORS[(colorIdx++)%COLORS.length],pinned:false,created:Date.now(),updated:Date.now()};
-  let idx=memos.findIndex(x=>!x.pinned);if(idx<0)idx=memos.length;
-  memos.splice(idx,0,m);
-  activeId=m.id;store('glass-memo-active',m.id);lastSaved=m.updated;
-  $('q').value='';
-  saveMemos();renderList();selectMemo(m.id);
-  $('title').focus();
-}
-let delTimer=0;
-function resetDel(){clearTimeout(delTimer);delTimer=0;$('delBtn').classList.remove('confirm');$('delBtn').querySelector('.lbl').textContent=' 삭제'}
-function deleteActive(){
-  const m=cur();if(!m)return;
-  const idx=memos.findIndex(x=>x.id===m.id);
-  memos=memos.filter(x=>x.id!==m.id);
-  if(!memos.length)memos.push({id:uid(),title:'',body:'',color:COLORS[(colorIdx++)%COLORS.length],pinned:false,created:Date.now(),updated:Date.now()});
-  const next=memos[Math.min(idx,memos.length-1)];
-  activeId=next.id;store('glass-memo-active',activeId);
-  saveMemos();renderList();selectMemo(next.id);
-  $('status').textContent='메모를 삭제했어요.';
-}
-
-/* ---------- 내보내기 / 불러오기 ---------- */
-function safeName(s){return (s||'memo').replace(/[\\/:*?"<>|\r\n\t]+/g,' ').replace(/\s+/g,' ').trim().slice(0,50)||'memo'}
-function download(name,text,mime){
-  try{
-    const blob=new Blob([text],{type:mime+';charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
-    a.href=url;a.download=name;document.body.append(a);a.click();a.remove();
-    setTimeout(()=>URL.revokeObjectURL(url),1500);return true;
-  }catch(e){return false}
-}
-function exportParts(m){
-  const manual=m.title.trim();
-  if(manual)return {title:manual,body:m.body};
-  const lines=m.body.split(/\r?\n/),i=lines.findIndex(l=>l.trim());
-  if(i<0)return {title:'제목 없는 메모',body:''};
-  return {title:lines[i].trim().replace(/^#+\s*/,'').slice(0,80)||'제목 없는 메모',body:[...lines.slice(0,i),...lines.slice(i+1)].join('\n').replace(/^\n+/,'')};
-}
-
-/* ---------- 테마 · 항상 위 · 투명도 · 자동 실행 ---------- */
-function paintTheme(){root.setAttribute('data-theme',cfg.theme);paintPins()}
-async function applyAot(v){
-  if(!T)return true;
-  try{
-    if(W?.getCurrentWindow)await W.getCurrentWindow().setAlwaysOnTop(v);
-    await invoke('sync_aot',{enabled:v});
-    return true;
-  }catch(e){
-    try{await invoke('set_always_on_top',{enabled:v});return true}catch(_){$('status').textContent='항상 위 설정을 바꾸지 못했어요.';return false}
-  }
-}
-function applyOpacity(){if(T)invoke('set_window_opacity',{percent:cfg.opacity}).catch(()=>{})}
-
-/* ---------- 선택된 메모의 유리 렌즈(WebGL) 위치 애니메이션 ---------- */
-let paintGL=null,A=null,B=null,from=null,goal=null,start=0,blend=0;
-const still=matchMedia('(prefers-reduced-motion:reduce)');
-function move(){
-  const b=listEl.querySelector('.memo-item.on');
-  if(!b){A=B=from=goal=null;return}
-  const to=[b.offsetLeft+b.offsetWidth/2,b.offsetTop+b.offsetHeight/2,b.offsetWidth,b.offsetHeight];
-  if(goal&&String(to)===String(goal))return;
-  from=B?[...(A&&A[2]*A[3]>B[2]*B[3]?A:B)]:null;
-  if(!from)B=[...to];
-  goal=to;start=performance.now();
-}
-const inOut=t=>t<.5?4*t*t*t:1-(2-2*t)**3/2,out=t=>1-(1-t)**3;
-function loop(){
-  if(goal&&from){
-    const t=still.matches?1:Math.min(1,(performance.now()-start)/420),m=inOut(t),g=out(t);
-    A=[from[0]+(goal[0]-from[0])*m,from[1]+(goal[1]-from[1])*m,from[2]*(1-m),from[3]*(1-m)];
-    B=[goal[0],goal[1],goal[2]*g,goal[3]*g];
-    blend=Math.max(50,Math.hypot(A[0]-B[0],A[1]-B[1])*.45);
-  }
-  const [x,y,w,h]=B||[0,0,0,0];
-  Object.assign(pill.style,{width:w+'px',height:h+'px',transform:`translate(${x-w/2}px,${y-h/2}px)`});
-  paintGL?.();requestAnimationFrame(loop);
-}
-requestAnimationFrame(loop);
-function lensVisible(pr){
-  if(!pr||pr.width<2||pr.height<2)return false;
-  const lr=listEl.getBoundingClientRect();
-  if(lr.width<2||lr.height<2)return false;
-  return pr.bottom>lr.top+1&&pr.top<lr.bottom-1&&pr.right>lr.left+1&&pr.left<lr.right-1;
-}
-/* 리퀴드 글래스 WebGL 배경 (Glass Calendar 셰이더 계승) */
 (()=>{
-  const cv=document.createElement('canvas');
-  cv.style.cssText='position:fixed;left:0;top:0;width:100vw;height:100lvh;z-index:-1;pointer-events:none';
-  const gl=cv.getContext('webgl');if(!gl)return;
-  const vs='attribute vec2 v;void main(){gl_Position=vec4(v,0.,1.);}';
-  const fs=`precision highp float;
-uniform vec2 res;uniform float dpr,t;uniform vec3 base,ca,cb,cc;uniform vec4 box[3];uniform float rad[3];uniform vec3 acc;
-float disc(vec2 p,vec2 c,float r){return 1.-smoothstep(r-3.,r+3.,length(p-c));}
-vec3 bg(vec2 p){
-  float m=max(res.x,res.y);vec2 w=vec2(sin(t*.15),cos(t*.12))*m*.04;
-  vec3 c=base;
-  c=mix(c,ca,disc(p,res*vec2(.12,.12)+w,m*.25));
-  c=mix(c,cb,disc(p,res*vec2(.9,.88)-w,m*.27));
-  c=mix(c,cc,disc(p,res*vec2(.48,.55)+w.yx,m*.15));
-  return c;
+const E={};document.querySelectorAll('[id]').forEach(n=>E[n.id]=n);
+const uid=()=>Math.random().toString(36).slice(2,9);
+const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
+let S=load('liquid-note-v2');
+if(!S){
+ const old=load('liquid-note'),om=load('glass-memo-memos'),os=load('glass-memo-settings');
+ const mig=!old&&Array.isArray(om)?om.filter(m=>m&&typeof m==='object').map(m=>({id:uid(),t:typeof m.title==='string'?m.title:'',b:typeof m.body==='string'?m.body:'',cat:null,mode:'t',items:[]})):null;
+ S={theme:old?.theme||(os?.theme==='dark'?'dark':os?'light':matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'),mini:!!old?.mini,op:Number(old?.op||os?.opacity)||100,pin:old?(old.pin??false):(os?os.aot!==false:true),keys:true,f:null,sel:null,
+ cats:[{id:'work',n:'업무',c:'#4c9dff'},{id:'me',n:'개인',c:'#41c7a1'}],
+ notes:mig&&mig.length?mig:(old?.notes||[{t:'오늘 할 일',b:''}]).map((n,i)=>({id:uid(),t:n.t,b:n.b,cat:old?null:'work',mode:old?'t':'c',items:old||i?[]:[{x:'디자인 시안 확인',d:true},{x:'회의록 정리',d:false}]}))};
 }
-float sdf(vec2 p,vec4 b,float r){if(b.z<1.)return 1e4;vec2 q=abs(p-b.xy-b.zw*.5)-b.zw*.5+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
-vec2 nrm(vec2 p,vec4 b,float r){return normalize(vec2(sdf(p+vec2(1,0),b,r)-sdf(p-vec2(1,0),b,r),sdf(p+vec2(0,1),b,r)-sdf(p-vec2(0,1),b,r))+1e-5);}
-float rim(vec2 n,float d){return pow(abs(dot(n,normalize(vec2(-.6,-.8)))),3.)*smoothstep(-3.,-.5,d)*.7;}
-uniform vec4 tail;uniform float sk;
-float smin(float a,float b,float k){float h=clamp(.5+.5*(b-a)/k,0.,1.);return mix(b,a,h)-k*h*(1.-h);}
-float lens(vec2 p){
-  float dA=sdf(p,tail,min(24.,min(tail.z,tail.w)*.5)),dB=sdf(p,box[2],rad[2]);
-  return smin(dA,dB,sk);
+let saveT;const flush=()=>{try{localStorage.setItem('liquid-note-v2',JSON.stringify(S))}catch{}};
+const save=()=>{clearTimeout(saveT);saveT=setTimeout(flush,300)};addEventListener('pagehide',flush);
+let toastT;const toast=m=>{E.toast.textContent=m;E.toast.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>E.toast.classList.remove('on'),2800)};
+const el=(tag,props)=>Object.assign(document.createElement(tag),props);
+const cur=()=>S.notes.find(n=>n.id===S.sel);
+const shown=()=>S.notes.filter(n=>!S.f||n.cat===S.f);
+const color=n=>S.cats.find(c=>c.id===n.cat)?.c||'#98a6b9';
+const dot=c=>{const i=el('i',{className:'dot'});i.style.background=c;return i};
+
+/* ── Tauri 훅 (tauri.conf: app.withGlobalTauri=true) ── */
+const T=window.__TAURI__,KEY='Ctrl+Shift+M';
+if(!T)document.body.classList.add('web');
+const invoke=(cmd,args)=>T?.core?.invoke?T.core.invoke(cmd,args):Promise.resolve();
+const appWin=()=>T.window.getCurrentWindow();
+const Native={
+ async setAlwaysOnTop(on){if(T)await appWin().setAlwaysOnTop(on)},
+ async setClickThrough(on){if(T)await appWin().setIgnoreCursorEvents(on)},
+ async setShortcut(on,handler){
+  if(!T)return;
+  const g=T.globalShortcut;
+  try{await g.unregister(KEY)}catch{}
+  if(on)await g.register(KEY,e=>{if(e.state==='Pressed')handler()});
+ },
+ async showWindow(){
+  if(!T)return;const w=appWin();
+  await w.show();try{await w.unminimize()}catch{}await w.setFocus();
+ },
+ async toggleWindow(){
+  if(!T)return;const w=appWin();
+  if(await w.isVisible())await w.hide();else await Native.showWindow();
+ },
+ async minimize(){if(T)await appWin().minimize()},
+ async hideWindow(){if(T)await appWin().hide()},
+ async setMini(mini){if(T)await appWin().setSize(new T.window.LogicalSize(mini?364:804,564))}
+};
+let locked=false;
+async function lock(on){
+ if(on&&!S.keys)return toast('해제할 수 있도록 먼저 단축키를 켜 주세요');
+ try{await Native.setClickThrough(on);locked=on;apply();
+  toast(!T?'실제 클릭 통과는 Tauri 앱에서 동작해요':on?'잠금: '+KEY+'으로 해제':'잠금 해제')}catch{toast('클릭 통과를 바꾸지 못했어요')}
 }
-vec3 panels(vec2 p){
-  for(int i=0;i<2;i++){
-    float d=sdf(p,box[i],rad[i]);
-    if(d<0.){
-      vec2 n=nrm(p,box[i],rad[i]);float k=pow(1.-clamp(-d/42.,0.,1.),2.);vec2 o=-n*k*60.;
-      vec3 c=vec3(bg(p+o*.9).r,bg(p+o).g,bg(p+o*1.1).b);
-      return mix(c,base,.6)+rim(n,d);
-    }
-  }
-  return bg(p);
+const onShortcut=async()=>{
+ if(locked){await lock(false);await Native.showWindow();return}
+ Native.toggleWindow().catch(()=>toast('창을 전환하지 못했어요'));
+};
+async function shortcut(on){
+ try{if(!on&&locked)await lock(false);await Native.setShortcut(on,onShortcut);S.keys=on}
+ catch{S.keys=false;toast('전역 단축키를 설정하지 못했어요')}
+ apply();save();
 }
+async function pin(on){try{await Native.setAlwaysOnTop(on);await invoke('sync_aot',{enabled:on});S.pin=on;apply();save()}catch{toast('고정하지 못했어요')}}
+if(T?.event){
+ T.event.listen('aot-changed',ev=>{S.pin=!!ev.payload;apply();save()}).catch(()=>{});
+ T.event.listen('click-through-changed',ev=>{if(ev.payload===false&&locked){locked=false;apply();toast('클릭 통과 잠금을 해제했어요')}}).catch(()=>{});
+}
+E.lock.onclick=()=>lock(!locked);
+E.keys.onclick=()=>shortcut(!S.keys).then(()=>toast('전역 단축키 '+(S.keys?'ON':'OFF')));
+E.pin.onclick=()=>pin(!S.pin).then(()=>{if(!T)toast('실제 고정은 Tauri 앱에서 동작해요')});
+E.min.onclick=()=>Native.minimize().catch(()=>toast('최소화하지 못했어요'));
+E.close.onclick=()=>Native.hideWindow().catch(()=>toast('숨기지 못했어요'));
+if(!T)addEventListener('keydown',e=>{if(S.keys&&e.ctrlKey&&e.shiftKey&&e.code==='KeyM'){e.preventDefault();onShortcut()}});
+
+/* ── 목록 · 카테고리 ── */
+function renderCats(){
+ E.cats.textContent='';
+ const chip=(label,id,c)=>{const b=el('button');if(c)b.append(dot(c));b.append(label);b.setAttribute('aria-pressed',S.f===id);b.onclick=()=>{S.f=id;render()};E.cats.append(b)};
+ chip('전체',null);S.cats.forEach(c=>chip(c.n,c.id,c.c));
+ const plus=el('button',{textContent:'+',title:'카테고리 추가'});plus.onclick=()=>{E.catForm.hidden=!E.catForm.hidden;E.catName.focus()};E.cats.append(plus);
+ if(S.f){const x=el('button',{textContent:'분류 삭제'});x.onclick=()=>{
+  if(x.textContent==='분류 삭제'){x.textContent='정말 삭제?';return}
+  S.cats=S.cats.filter(c=>c.id!==S.f);S.notes.forEach(n=>{if(n.cat===S.f)n.cat=null});S.f=null;render()};E.cats.append(x)}
+}
+E.catSave.onclick=()=>{const n=E.catName.value.trim();if(!n)return E.catName.focus();const c={id:uid(),n,c:E.catColor.value};S.cats.push(c);S.f=c.id;E.catName.value='';E.catForm.hidden=true;render()};
+E.catName.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)E.catSave.click()};
+function label(b,n){
+ b.querySelector('b').textContent=n.t||'제목 없음';
+ b.querySelector('small').textContent=n.mode!=='t'&&n.items.length?n.items.filter(i=>i.d).length+'/'+n.items.length+' 완료':n.b.split('\n')[0]||'내용 없음';
+ b.title=n.t||'제목 없음';b.querySelector('.dot').style.background=color(n);
+}
+const itemEl=id=>E.list.querySelector('[data-id="'+id+'"]');
+function movePill(){
+ wake();const b=itemEl(S.sel);E.pill.style.display=b?'':'none';
+ if(b)E.pill.style.transform=`translateY(${b.offsetTop}px)`;
+ E.list.querySelectorAll('.item').forEach(x=>x.setAttribute('aria-current',x===b));
+}
+function renderList(){
+ E.list.querySelectorAll('.item').forEach(n=>n.remove());
+ shown().forEach(n=>{
+  const b=el('button',{className:'item',innerHTML:'<i class="dot"></i><span class="txt"><b></b><small></small></span>'});
+  b.dataset.id=n.id;label(b,n);E.list.append(b);
+  b.onclick=()=>{if(S.sel!==n.id){S.sel=n.id;movePill();E.editor.classList.add('swap');fill();E.editor.offsetWidth;E.editor.classList.remove('swap');save()}};
+  b.onpointerdown=e=>drag(e,n.id,b);
+ });
+ movePill();
+}
+
+/* ── 순서 변경 ── */
+function move(id,to,after){
+ const n=S.notes.splice(S.notes.findIndex(x=>x.id===id),1)[0];
+ S.notes.splice(S.notes.findIndex(x=>x.id===to)+(after?1:0),0,n);
+ renderList();save();
+}
+function drag(e,id,b){
+ if(e.button)return;const y=e.clientY;let on=false;
+ const mv=ev=>{
+  if(!on&&Math.abs(ev.clientY-y)<6)return;on=true;
+  const t=[...E.list.querySelectorAll('.item')].find(x=>{const r=x.getBoundingClientRect();return ev.clientY>=r.top&&ev.clientY<r.bottom});
+  if(t&&t.dataset.id!==id){const r=t.getBoundingClientRect();move(id,t.dataset.id,ev.clientY>r.top+r.height/2)}
+  itemEl(id).classList.add('drag');
+ };
+ const end=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',end);removeEventListener('pointercancel',end);if(on)renderList()};
+ addEventListener('pointermove',mv);addEventListener('pointerup',end);addEventListener('pointercancel',end);
+}
+const step=d=>{const v=shown(),t=v[v.findIndex(n=>n.id===S.sel)+d];if(t)move(S.sel,t.id,d>0)};
+E.up.onclick=()=>step(-1);E.down.onclick=()=>step(1);
+
+/* ── 편집 · 체크리스트 ── */
+function touch(){const n=cur(),b=itemEl(n.id);if(b)label(b,n);E.count.textContent=n.mode==='c'?'':n.b.length+'자';save()}
+function fill(){
+ const n=cur();E.editor.hidden=!n;E.empty.hidden=!!n;if(!n)return;
+ E.title.value=n.t;E.body.value=n.b;
+ E.body.hidden=n.mode==='c';E.checks.hidden=n.mode==='t';E.editor.classList.toggle('mix',n.mode==='m');
+ E.seg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===n.mode));
+ E.cat.textContent='';E.cat.append(new Option('분류 없음',''),...S.cats.map(c=>new Option('● '+c.n,c.id)));E.cat.value=n.cat||'';
+ E.rows.textContent='';
+ n.items.forEach((it,i)=>{
+  const row=el('div',{className:'row'+(it.d?' done':'')});
+  const ck=el('input',{type:'checkbox',checked:it.d,ariaLabel:'완료'}),tx=el('input',{type:'text',value:it.x,placeholder:'할 일'}),rm=el('button',{textContent:'×',className:'ic',ariaLabel:'항목 삭제'});
+  ck.onchange=()=>{it.d=ck.checked;row.classList.toggle('done',it.d);touch()};
+  tx.oninput=()=>{it.x=tx.value;touch()};
+  tx.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();addItem(i+1)}};
+  rm.onclick=()=>{n.items.splice(i,1);fill();touch()};
+  row.append(ck,tx,rm);E.rows.append(row);
+ });
+ touch();
+}
+function addItem(i){cur().items.splice(i,0,{x:'',d:false});fill();E.rows.children[i].children[1].focus()}
+E.addItem.onclick=()=>addItem(cur().items.length);
+E.seg.onclick=e=>{
+ const m=e.target.dataset.m,n=cur();if(!m||m===n.mode)return;
+ if(m==='c'&&n.b){n.items.push(...n.b.split('\n').filter(l=>l.trim()).map(l=>({x:l.replace(/^✓ /,''),d:l.startsWith('✓ ')})));n.b=''}
+ if(m==='t'&&n.items.length){n.b=[n.b,...n.items.map(i=>(i.d?'✓ ':'')+i.x)].filter(Boolean).join('\n');n.items=[]}
+ n.mode=m;fill();
+};
+E.title.oninput=()=>{cur().t=E.title.value;touch()};
+E.body.oninput=()=>{cur().b=E.body.value;touch()};
+E.cat.onchange=()=>{cur().cat=E.cat.value||null;if(S.f&&cur().cat!==S.f)S.f=cur().cat;render()};
+E.add.onclick=()=>{const n={id:uid(),t:'',b:'',cat:S.f,mode:'t',items:[]};S.notes.unshift(n);S.sel=n.id;render();E.list.scrollTop=0;E.title.focus()};
+let delT;E.del.onclick=()=>{
+ if(E.del.textContent==='삭제'){E.del.textContent='한 번 더';delT=setTimeout(()=>E.del.textContent='삭제',2500);return}
+ clearTimeout(delT);E.del.textContent='삭제';S.notes=S.notes.filter(n=>n.id!==S.sel);render();toast('삭제했어요');
+};
+function render(){if(!shown().some(n=>n.id===S.sel))S.sel=shown()[0]?.id??null;renderCats();renderList();fill();save()}
+
+/* ── 화면 설정 ── */
+function apply(){
+ document.documentElement.dataset.theme=S.theme;E.app.classList.toggle('mini',S.mini);
+ E.side.setAttribute('aria-pressed',S.mini);E.pin.setAttribute('aria-pressed',S.pin);
+ E.lock.setAttribute('aria-pressed',locked);E.keys.setAttribute('aria-pressed',S.keys);
+ wake();E.op.value=S.op;E.opv.textContent=S.op+'%';E.win.style.opacity=ok?1:S.op/100;
+}
+E.theme.onclick=()=>{S.theme=S.theme==='dark'?'light':'dark';apply();save()};
+E.side.onclick=()=>{S.mini=!S.mini;apply();save();Native.setMini(S.mini).catch(()=>{})};
+E.op.oninput=()=>{S.op=+E.op.value;apply();save()};
+
+/* ── WebGL 유리 (창 바깥은 완전 투명) ── */
+const gl=E.gl.getContext('webgl',{alpha:true,premultipliedAlpha:true,antialias:false});
+const fs=`
+precision highp float;
+uniform vec2 res,mouse;uniform float dpr,dark,op;uniform vec4 W,A,P;
+float box(vec2 p,vec4 b,float r){vec2 q=abs(p-b.xy)-b.zw+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
+vec2 nrm(vec2 p,vec4 b,float r){vec2 e=vec2(1.,0.);return normalize(vec2(box(p+e.xy,b,r)-box(p-e.xy,b,r),box(p+e.yx,b,r)-box(p-e.yx,b,r))+1e-5);}
 void main(){
-  vec2 p=vec2(gl_FragCoord.x,res.y*dpr-gl_FragCoord.y)/dpr;
-  float d=lens(p);vec3 c=panels(p);
-  if(d<1.){vec2 n=normalize(vec2(lens(p+vec2(1,0))-lens(p-vec2(1,0)),lens(p+vec2(0,1))-lens(p-vec2(0,1)))+1e-5);float k=pow(1.-clamp(-d/20.,0.,1.),2.);c=mix(c,mix(panels(p-n*k*26.),acc,.24)+rim(n,min(d,-.5))*1.3,1.-smoothstep(-1.,1.,d));}
-  gl_FragColor=vec4(c,1.);
+ vec2 p=gl_FragCoord.xy,L=normalize(vec2(-.55,.83)+(mouse-.5)*.7);
+ float rw=26.*dpr,ra=19.*dpr,rp=14.*dpr,dw=box(p,W,rw),da=box(p,A,ra),dp=box(p,P,rp);
+ if(dw>0.){float sh=exp(-box(p+vec2(0.,6.*dpr),W,rw)/(6.*dpr));gl_FragColor=vec4(0.,0.,0.,min(sh,1.)*mix(.16,.34,dark)*op);return;}
+ vec3 c=mix(vec3(.93,.95,.975),vec3(.07,.09,.13),dark);
+ c+=(p.y/res.y-.5)*mix(.05,.04,dark);
+ float a=mix(.84,.82,dark);
+ float ia=step(da,0.),ip=step(dp,0.)*ia;
+ c=mix(c,mix(vec3(1.),vec3(.11,.14,.19),dark),ia*.55);
+ c=mix(c,vec3(1.),ip*mix(.8,.09,dark));
+ #define RIM(d,b,r,k) {vec2 n=nrm(p,b,r);float f=pow(abs(dot(n,L)),3.);float v=(smoothstep(-1.8*dpr,-.3*dpr,d)*(.16+.8*f)+exp(d/(6.*dpr))*f*.24)*k;c=mix(c,vec3(1.),clamp(v,0.,1.));a=max(a,v);c-=exp(-abs(d+3.*dpr)/(2.*dpr))*max(-dot(n,L),0.)*.06*k;}
+ RIM(dw,W,rw,mix(.9,.45,dark))
+ if(da<0.) RIM(da,A,ra,mix(.6,.24,dark))
+ if(ip>0.) RIM(dp,P,rp,mix(.7,.36,dark))
+ a*=op*clamp(-dw,0.,1.);
+ gl_FragColor=vec4(c*a,a);
 }`;
-  const pr=gl.createProgram();
-  for(const [type,src] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){
-    const sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);gl.attachShader(pr,sh);
-  }
-  gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))return;
-  gl.useProgram(pr);
-  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
-  gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
-  document.body.prepend(cv);document.documentElement.classList.add('gl');
-  const u=n=>gl.getUniformLocation(pr,n),els=[...document.querySelectorAll('main .glass'),pill];
-  const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
-  const hex=h=>{h=h.trim().slice(1);return [0,2,4].map(i=>parseInt(h.substr(i,2),16)/255)};
-  const draw=()=>{
-    const ms=performance.now();
-    const dpr=Math.min(devicePixelRatio,1.5),w=cv.clientWidth,h=cv.clientHeight;
-    if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);gl.viewport(0,0,cv.width,cv.height)}
-    const css=getComputedStyle(document.documentElement);
-    for(const [n,v] of [['base','--bg'],['ca','--a'],['cb','--b'],['cc','--c'],['acc','--accent']])gl.uniform3fv(u(n),hex(css.getPropertyValue(v)));
-    gl.uniform2f(u('res'),w,h);gl.uniform1f(u('dpr'),dpr);gl.uniform1f(u('t'),still?0:ms/1000);
-    els.forEach((n,i)=>{const r=n.getBoundingClientRect(),hide=i===2&&!lensVisible(r);gl.uniform4f(u(`box[${i}]`),hide?0:r.left,hide?0:r.top,hide?0:r.width,hide?0:r.height);gl.uniform1f(u(`rad[${i}]`),hide?0:Math.min(i<2?26:16,r.width/2,r.height/2))});
-    const g=$('list').getBoundingClientRect(),[x,y,tw,th]=A||[0,0,0,0],ok=lensVisible(pill.getBoundingClientRect());
-    gl.uniform1f(u('sk'),Math.max(.01,blend));
-    gl.uniform4f(u('tail'),ok?g.left+x-tw/2:0,ok?g.top+y-th/2:0,ok?tw:0,ok?th:0);
-    gl.drawArrays(gl.TRIANGLES,0,3);
-  };
-  paintGL=draw;
-})();
-/* ---------- 유리 패널 위를 따라다니는 부드러운 빛 ---------- */
-let tx=0,ty=0,cx=0,cy=0,raf=0,lit=false;
-const glasses=document.querySelectorAll('.glass');
-function glow(){
-  cx+=(tx-cx)*.08;cy+=(ty-cy)*.08;
-  glasses.forEach(n=>{const r=n.getBoundingClientRect();n.style.setProperty('--x',cx-r.left+'px');n.style.setProperty('--y',cy-r.top+'px')});
-  raf=Math.abs(tx-cx)+Math.abs(ty-cy)>.5?requestAnimationFrame(glow):0;
-}
-document.addEventListener('pointermove',e=>{
-  if(e.pointerType==='touch')return;
-  tx=e.clientX;ty=e.clientY;
-  if(!lit){cx=tx;cy=ty;lit=true}
-  glasses.forEach(n=>n.style.setProperty('--o',1));
-  if(!raf)glow();
-});
-root.addEventListener('pointerleave',()=>{lit=false;glasses.forEach(n=>n.style.setProperty('--o',0))});
-
-/* ---------- 이벤트 연결 ---------- */
-$('title').oninput=edited;
-$('body').oninput=edited;
-$('title').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('body').focus()}};
-$('q').oninput=renderList;
-$('newBtn').onclick=newMemo;
-$('notePin').onclick=()=>{
-  const m=cur();if(!m)return;
-  m.pinned=!m.pinned;
-  memos=[...memos.filter(x=>x.pinned),...memos.filter(x=>!x.pinned)];
-  saveMemos();renderList();paintPins();
-  const b=listEl.querySelector('.memo-item.on');if(b)b.scrollIntoView({block:'nearest'});
-};
-$('themeBtn').onclick=()=>{
-  cfg.theme=cfg.theme==='dark'?'light':'dark';saveCfg();paintTheme();
-  $('status').textContent=cfg.theme==='dark'?'블랙 테마로 바꿨어요.':'화이트 테마로 바꿨어요.';
-};
-$('aotBtn').onclick=async()=>{
-  const want=!cfg.aot;cfg.aot=want;saveCfg();paintPins();
-  const ok=await applyAot(want);
-  if(ok)$('status').textContent=want?'항상 다른 창 위에 떠 있어요.':'이제 일반 창처럼 다른 창에 가려질 수 있어요.';
-  else{cfg.aot=!want;saveCfg();paintPins()}
-};
-$('delBtn').onclick=()=>{
-  if(!delTimer){
-    $('delBtn').classList.add('confirm');$('delBtn').querySelector('.lbl').textContent=' 정말 삭제?';
-    delTimer=setTimeout(resetDel,3000);return;
-  }
-  resetDel();deleteActive();
-};
-$('sideToggle').onclick=()=>{
-  const compact=mainEl.classList.contains('compact');
-  setCompact(!compact);
-  if(compact)$('q').focus();else $('body').focus();
-};
-$('op').value=cfg.opacity;$('opVal').textContent=cfg.opacity+'%';
-$('op').oninput=()=>{
-  cfg.opacity=Math.min(100,Math.max(60,Math.round(Number($('op').value)||100)));
-  $('opVal').textContent=cfg.opacity+'%';saveCfg();applyOpacity();
-};
-$('expTxt').onclick=()=>{
-  const m=cur();if(!m)return;
-  const {title,body}=exportParts(m),ok=download(safeName(title)+'.txt',(title+'\n\n'+body).trimEnd()+'\n','text/plain');
-  $('status').textContent=ok?`${safeName(title)}.txt 로 저장했어요.`:'저장을 취소했거나 실패했어요.';
-};
-$('expMd').onclick=()=>{
-  const m=cur();if(!m)return;
-  const {title,body}=exportParts(m),ok=download(safeName(title)+'.md',`# ${title}\n\n${body}`.trimEnd()+'\n','text/markdown');
-  $('status').textContent=ok?`${safeName(title)}.md 로 저장했어요.`:'저장을 취소했거나 실패했어요.';
-};
-$('impBtn').onclick=()=>$('file').click();
-$('file').onchange=async()=>{
-  const f=$('file').files[0];$('file').value='';if(!f)return;
-  if(f.size>2*1024*1024){$('status').textContent='2MB 이하의 파일만 불러올 수 있어요.';return}
-  try{
-    const raw=(await f.text()).replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');
-    if(!raw.trim()){$('status').textContent='빈 파일이라 불러오지 않았어요.';return}
-    let title='',body=raw;
-    const hl=/^#{1,6}\s+([^\n]+)\n?/.exec(raw);
-    if(hl){title=hl[1].trim().slice(0,120);body=raw.slice(hl[0].length).replace(/^\n+/,'')}
-    else{
-      const lines=raw.split('\n'),i=lines.findIndex(l=>l.trim());
-      if(i>=0){const first=lines[i].trim(),rest=lines.slice(i+1).join('\n');if(first.length<=80&&rest.trim()){title=first;body=rest.replace(/^\n+/,'')}}
-    }
-    if(!title)title=f.name.replace(/\.(txt|md|markdown)$/i,'').slice(0,120)||'불러온 메모';
-    const m={id:uid(),title,body,color:COLORS[(colorIdx++)%COLORS.length],pinned:false,created:Date.now(),updated:Date.now()};
-    let idx=memos.findIndex(x=>!x.pinned);if(idx<0)idx=memos.length;
-    memos.splice(idx,0,m);
-    activeId=m.id;store('glass-memo-active',m.id);$('q').value='';
-    saveMemos();renderList();selectMemo(m.id);
-    $('status').textContent=`${safeName(title)} 메모를 불러왔어요.`;
-  }catch(e){$('status').textContent='파일을 읽지 못했어요.'}
-};
-document.addEventListener('keydown',e=>{
-  if(!(e.ctrlKey||e.metaKey)||e.altKey)return;
-  const k=(e.key||'').toLowerCase();
-  if(k==='n'){e.preventDefault();newMemo()}
-  else if(k==='f'){e.preventDefault();if(mainEl.classList.contains('compact'))setCompact(false,false);$('q').focus();$('q').select()}
-});
-addEventListener('resize',move);
-
-/* ---------- Windows 앱(Tauri) 전용 연결 ---------- */
-if(T){
-  $('autoRow').hidden=false;
-  $('status').textContent='이 PC에 저장됨 · 서버 전송 없음 · v0.1.0';
-  invoke('get_autostart').then(v=>{$('auto').checked=!!v}).catch(()=>{});
-  $('auto').onchange=()=>{
-    const want=$('auto').checked;
-    invoke('set_autostart',{enabled:want}).then(v=>{$('auto').checked=!!v;$('status').textContent=v?'Windows 시작 시 자동 실행을 켰어요.':'자동 실행을 껐어요.'}).catch(()=>{$('auto').checked=!want;$('status').textContent='자동 실행 설정을 바꾸지 못했어요.'});
-  };
-  EV?.listen('aot-changed',ev=>{
-    cfg.aot=!!ev.payload;saveCfg();paintPins();
-    $('status').textContent=cfg.aot?'항상 위: 켜짐 (트레이에서 바꿈)':'항상 위: 꺼짐 (트레이에서 바꿈)';
-  }).catch(()=>{});
-  applyAot(cfg.aot);
-  applyOpacity();
-}
-
-/* ---------- 시작 ---------- */
+const U={};
 function init(){
-  paintTheme();
-  setCompact(!cfg.sidebar||window.innerWidth<=640,false);
-  renderList();
-  selectMemo(activeId,false);
-  if(fresh)saveMemos();
+ const pr=gl.createProgram();
+ for(const[type,s]of[[gl.VERTEX_SHADER,'attribute vec2 a;void main(){gl_Position=vec4(a,0,1);}'],[gl.FRAGMENT_SHADER,fs]]){const h=gl.createShader(type);gl.shaderSource(h,s);gl.compileShader(h);gl.attachShader(pr,h)}
+ gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))return false;
+ gl.useProgram(pr);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+ gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+ gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+ ['res','mouse','dpr','dark','op','W','A','P'].forEach(k=>U[k]=gl.getUniformLocation(pr,k));return true;
 }
-init();
-</script></body></html>
+let ok=!!gl&&init();
+const nogl=()=>{E.app.classList.add('nogl');E.gl.style.display='none'};
+if(!ok)nogl();
+E.gl.addEventListener('webglcontextlost',e=>{e.preventDefault();ok=false;nogl()});
+E.gl.addEventListener('webglcontextrestored',()=>{ok=init();if(ok){E.app.classList.remove('nogl');E.gl.style.display='';wake()}});
+let mx=.5,my=.5,tx=.5,ty=.5,dark=S.theme==='dark'?1:0;
+addEventListener('pointermove',e=>{tx=e.clientX/innerWidth;ty=1-e.clientY/innerHeight});
+let until=0,raf=0;
+function wake(){until=performance.now()+900;if(!raf)raf=requestAnimationFrame(frame)}
+['pointermove','click','keyup','scroll','transitionend','resize'].forEach(t=>addEventListener(t,wake,true));
+function frame(){
+ raf=0;if(!ok)return;
+ const d=Math.min(devicePixelRatio||1,1.5),w=Math.round(E.gl.clientWidth*d),h=Math.round(E.gl.clientHeight*d);
+ if(E.gl.width!==w||E.gl.height!==h){E.gl.width=w;E.gl.height=h;gl.viewport(0,0,w,h)}
+ mx+=(tx-mx)*.06;my+=(ty-my)*.06;dark+=((S.theme==='dark')-dark)*.09;
+ const rect=(k,n)=>{const r=n.getBoundingClientRect();gl.uniform4f(U[k],(r.left+r.width/2)*d,h-(r.top+r.height/2)*d,r.width/2*d,r.height/2*d)};
+ rect('W',E.win);rect('A',E.aside);rect('P',E.pill);
+ gl.uniform2f(U.res,w,h);gl.uniform2f(U.mouse,mx,my);gl.uniform1f(U.dpr,d);gl.uniform1f(U.dark,dark);gl.uniform1f(U.op,S.op/100);
+ gl.drawArrays(gl.TRIANGLES,0,3);
+ if(performance.now()<until||Math.abs((S.theme==='dark')-dark)>.005)raf=requestAnimationFrame(frame);
+}
+apply();render();wake();
+shortcut(S.keys);pin(!!S.pin);if(S.mini)Native.setMini(true).catch(()=>{});
+})();
+</script>
+</body>
+</html>
