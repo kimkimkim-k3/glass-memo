@@ -35,18 +35,27 @@ jobs:
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           tagName: v__VERSION__
           releaseName: "Glass Memo v__VERSION__"
           releaseBody: |
             글래스 메모장(Glass Memo) v__VERSION__ Windows 설치파일입니다.
 
-            리퀴드 글래스(WebGL) 껍데기에 항상 위 고정(📌), 화이트/블랙 테마, 창 투명도, 여러 메모와 실시간 자동 저장을 담은 메모장입니다.
+            ## v0.3.0 바뀐 점
+            - 앱 아이콘을 **아이스 블루 리퀴드 글래스** 디자인으로 새로 바꿨습니다.
+            - **앱 내 자동 업데이트**를 추가했습니다. 하단 오른쪽의 **업데이트 확인** 버튼으로 새 버전을 확인하고, 있으면 내려받아 설치·재시작까지 한 번에 합니다. 새 버전이 있으면 버튼이 **새 버전 vX 업데이트**로 바뀝니다.
+            - v0.2.0 이하에서 올라오는 경우에는 자동 업데이트 기능이 없으므로 이번 설치 파일을 한 번 직접 내려받아 설치해야 합니다. v0.3.0부터 다음 버전은 앱 안에서 바로 업데이트됩니다.
 
+            ## 설치 파일
             - `*-setup.exe` — NSIS 설치 프로그램 (추천)
             - `*.msi` — MSI 설치 패키지
+            - `*.sig`, `latest.json` — 자동 업데이트 검증용 서명·매니페스트 (직접 설치할 필요 없음)
 
             설치할 때 Windows SmartScreen 경고가 뜨면 **추가 정보 → 실행**을 누르세요.
-            메모는 이 PC의 앱 저장소(localStorage)에만 보관되며 서버로 전송되지 않습니다. 무료 · 보증 없음(AS-IS).
+            메모는 이 PC의 앱 저장소(localStorage)에만 보관되며 서버로 전송되지 않습니다. 자동 업데이트 확인은 GitHub의 공개 주소(`releases/latest/download/latest.json`)만 읽습니다. 무료 · 보증 없음(AS-IS).
           releaseDraft: false
           prerelease: false
+          includeUpdaterJson: true
+          updaterJsonPreferNsis: true
