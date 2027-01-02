@@ -3,8 +3,10 @@ use std::sync::Mutex;
 use tauri::menu::{CheckMenuItem, Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, Manager, WindowEvent, Wry};
+use serde::Serialize;
 use tauri_plugin_autostart::MacosLauncher;
 use tauri_plugin_autostart::ManagerExt as AutostartExt;
+use tauri_plugin_updater::UpdaterExt;
 
 /// Always-on-top flag mirrored in Rust so the tray menu and the pin button stay in sync.
 struct AppState {
@@ -115,6 +117,78 @@ fn set_autostart(app: AppHandle, enabled: bool) -> Result<bool, String> {
     manager.is_enabled().map_err(|e| e.to_string())
 }
 
+/// What the web UI needs to know about an available update.
+#[derive(Clone, Debug, Serialize)]
+struct UpdateInfo {
+    version: String,
+    date: Option<String>,
+    body: Option<String>,
+}
+
+/// Emitted on the `update-progress` event while an update package downloads.
+#[derive(Clone, Debug, Serialize)]
+struct UpdateProgress {
+    downloaded: u64,
+    total: Option<u64>,
+}
+
+/// Asks GitHub Releases (`latest.json`) whether a newer signed version exists.
+/// Returns `Ok(None)` when this is already the latest version.
+#[tauri::command]
+async fn check_update(app: AppHandle) -> Result<Option<UpdateInfo>, String> {
+    let updater = app.updater().map_err(|e| e.to_string())?;
+    match updater.check().await {
+        Ok(Some(update)) => Ok(Some(UpdateInfo {
+            version: update.version.clone(),
+            date: update.date.map(|d| d.to_string()),
+            body: update.body.clone(),
+        })),
+        Ok(None) => Ok(None),
+        Err(e) => Err(e.to_string()),
+    }
+}
+
+/// Downloads the available update, verifies its signature and installs it.
+/// Progress is sent to the web UI as `update-progress` events.
+/// On Windows the installed update relaunches the app (the installer handles the restart).
+#[tauri::command]
+async fn install_update(app: AppHandle) -> Result<(), String> {
+    let updater = app.updater().map_err(|e| e.to_string())?;
+    let update = updater
+        .check()
+        .await
+        .map_err(|e| e.to_string())?
+        .ok_or_else(|| "no update available".to_string())?;
+    let handle = app.clone();
+    let finish_handle = app.clone();
+    let mut downloaded: u64 = 0;
+    update
+        .download_and_install(
+            move |chunk, total| {
+                downloaded += chunk as u64;
+                let _ = handle.emit(
+                    "update-progress",
+                    UpdateProgress {
+                        downloaded,
+                        total,
+                    },
+                );
+            },
+            move || {
+                let _ = finish_handle.emit("update-downloaded", ());
+            },
+        )
+        .await
+        .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+/// Fallback restart used if the process plugin's relaunch command is unavailable.
+#[tauri::command]
+fn restart_app(app: AppHandle) {
+    app.restart();
+}
+
 fn build_tray(app: &tauri::App) -> tauri::Result<CheckMenuItem<Wry>> {
     let open = MenuItem::with_id(app, "tray-open", "열기", true, None::<&str>)?;
     let aot = CheckMenuItem::with_id(app, "tray-aot", "항상 위 고정", true, true, None::<&str>)?;
@@ -180,13 +254,18 @@ pub fn run() {
             Some(vec!["--minimized"]),
         ))
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .manage(AppState::default())
         .invoke_handler(tauri::generate_handler![
             set_always_on_top,
             sync_aot,
             set_window_opacity,
             get_autostart,
-            set_autostart
+            set_autostart,
+            check_update,
+            install_update,
+            restart_app
         ])
         .setup(|app| {
             let aot = build_tray(app)?;

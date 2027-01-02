@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Glass Memo",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "identifier": "com.k3studio.glassmemo",
   "build": {
     "frontendDist": "../dist",
@@ -30,13 +30,27 @@
       "csp": null
     }
   },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEUxOTk2MUM1NjY5MjdGRDIKUldUU2Y1Sm14V0daNFZkcUY1UVBuNzNuSjVpSjZrOThMWWFNV1NTcWdoV3RxUnFMQmI1b25PdDAK",
+      "endpoints": [
+        "https://github.com/kimkimkim-k3/glass-memo/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
+  },
   "bundle": {
     "active": true,
-    "targets": ["nsis", "msi"],
+    "targets": [
+      "nsis",
+      "msi"
+    ],
     "publisher": "K3 STUDIO",
     "category": "Productivity",
     "shortDescription": "Liquid Note glass memo pad with transparent window and global shortcut",
-    "longDescription": "A liquid-glass memo pad with a transparent frameless window that floats on top of other windows. Memos, checklists and mixed notes with categories, drag and arrow reordering, white/black themes, window opacity, click-through lock with a global shortcut (Ctrl+Shift+M) to release it, always-on-top pin, tray icon, single instance and optional autostart. Data stays on this PC (localStorage).",
+    "longDescription": "A liquid-glass memo pad with a transparent frameless window that floats on top of other windows. Memos, checklists and mixed notes with categories, drag and arrow reordering, white/black themes, window opacity, click-through lock with a global shortcut (Ctrl+Shift+M) to release it, always-on-top pin, tray icon, single instance and optional autostart. v0.3.0 adds an ice-blue liquid glass app icon and in-app auto update. Data stays on this PC (localStorage).",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -49,9 +63,13 @@
         "language": "ko-KR"
       },
       "nsis": {
-        "languages": ["Korean", "English"],
+        "languages": [
+          "Korean",
+          "English"
+        ],
         "displayLanguageSelector": false
       }
-    }
+    },
+    "createUpdaterArtifacts": true
   }
 }

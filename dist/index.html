@@ -47,6 +47,10 @@ input[type=text],textarea{font:inherit;color:inherit;background:none;border:0;wi
 footer{display:flex;align-items:center;gap:10px;padding:8px 10px 2px;font-size:12px;color:var(--sub);white-space:nowrap}
 #op{flex:1;max-width:170px;margin-left:auto;accent-color:var(--accent);cursor:pointer}
 output{width:36px;text-align:right;font-variant-numeric:tabular-nums}
+#updWrap{display:flex;align-items:center;gap:6px;flex:none;margin-left:4px}#updWrap[hidden]{display:none}
+#updChk{padding:3px 9px;font-size:12px;border-radius:9px}#updChk:disabled{opacity:.6;cursor:default}#updChk.hot{color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+#ver{font-variant-numeric:tabular-nums;opacity:.75}
+.mini #updWrap{display:none}
 #toast{position:absolute;left:50%;bottom:46px;transform:translate(-50%,6px);opacity:0;pointer-events:none;background:var(--ink);color:#8a96a8;padding:7px 13px;border-radius:11px;font-size:12px;width:max-content;max-width:90%;transition:.25s}
 [data-theme=light] #toast{color:#fff}[data-theme=dark] #toast{color:#0b111a}
 #toast.on{opacity:1;transform:translate(-50%,0)}
@@ -106,7 +110,7 @@ body.web{background:#dfe6ef!important}[data-theme=dark] body.web{background:#050
   </article>
   <div id="empty" hidden>이 분류에 메모가 없어요</div>
  </main>
- <footer><label for="op">투명도</label><input type="range" id="op" min="60" max="100"><output id="opv"></output></footer>
+ <footer><label for="op">투명도</label><input type="range" id="op" min="60" max="100"><output id="opv"></output><span id="updWrap" hidden><button id="updChk">업데이트 확인</button><span id="ver"></span></span></footer>
  <div id="toast" role="status"></div>
 </section>
 </div>
@@ -342,6 +346,49 @@ function frame(){
  gl.uniform2f(U.res,w,h);gl.uniform2f(U.mouse,mx,my);gl.uniform1f(U.dpr,d);gl.uniform1f(U.dark,dark);gl.uniform1f(U.op,S.op/100);
  gl.drawArrays(gl.TRIANGLES,0,3);
  if(performance.now()<until||Math.abs((S.theme==='dark')-dark)>.005)raf=requestAnimationFrame(frame);
+}
+/* ── 자동 업데이트 (Tauri 앱에서만 동작) ── */
+const upd={info:null,busy:false};
+if(T){
+ E.updWrap.hidden=false;
+ const paintVer=v=>{E.ver.textContent='v'+v};
+ paintVer('0.3.0');
+ if(T.app?.getVersion)Promise.resolve().then(()=>T.app.getVersion()).then(v=>{if(v)paintVer(v)}).catch(()=>{});
+ const setHot=on=>E.updChk.classList.toggle('hot',on);
+ const check=manual=>{
+  if(upd.busy)return;
+  upd.busy=true;E.updChk.disabled=manual;
+  if(manual)E.updChk.textContent='확인 중…';
+  invoke('check_update').then(info=>{
+   upd.busy=false;E.updChk.disabled=false;
+   if(info&&info.version){upd.info=info;E.updChk.textContent='새 버전 v'+info.version+' 업데이트';setHot(true);if(manual)toast('새 버전 v'+info.version+'이 나왔어요. 버튼을 눌러 설치하세요.')}
+   else{E.updChk.textContent='업데이트 확인';setHot(false);if(manual)toast('최신 버전입니다')}
+  }).catch(()=>{
+   upd.busy=false;E.updChk.disabled=false;E.updChk.textContent='업데이트 확인';
+   if(manual)toast('업데이트를 확인하지 못했어요. 인터넷 연결을 확인해 주세요.');
+  });
+ };
+ E.updChk.onclick=()=>{
+  if(upd.busy)return;
+  if(!upd.info){check(true);return}
+  upd.busy=true;E.updChk.disabled=true;E.updChk.textContent='새 버전 내려받는 중…';
+  let got=0,total=null,offP=null;
+  const draw=()=>{const pct=total?Math.min(100,Math.round(got/total*100)):0;E.updChk.textContent=total?'내려받는 중 '+pct+'%':'내려받는 중 '+(got/1048576).toFixed(1)+'MB'};
+  if(T.event?.listen){
+   T.event.listen('update-progress',ev=>{const p=ev.payload||{};got=p.downloaded||0;total=p.total??null;draw()}).then(f=>{offP=f}).catch(()=>{});
+   T.event.listen('update-downloaded',()=>{E.updChk.textContent='설치하는 중… 잠시만';toast('내려받기를 마쳤어요. 설치를 시작합니다.')}).catch(()=>{});
+  }
+  invoke('install_update').then(()=>{
+   E.updChk.textContent='설치 완료 · 다시 시작하는 중…';toast('새 버전 설치를 마쳤어요. 앱을 다시 시작합니다.');
+   T.core.invoke('plugin:process|restart').catch(()=>invoke('restart_app')).catch(()=>{});
+  }).catch(()=>{
+   upd.busy=false;E.updChk.disabled=false;
+   if(offP)try{offP()}catch{}
+   E.updChk.textContent='새 버전 v'+(upd.info?.version||'')+' 업데이트';
+   toast('업데이트를 설치하지 못했어요. 잠시 후 다시 시도해 주세요.');
+  });
+ };
+ setTimeout(()=>check(false),2500);
 }
 apply();render();wake();
 shortcut(S.keys);pin(!!S.pin);if(S.mini)Native.setMini(true).catch(()=>{});

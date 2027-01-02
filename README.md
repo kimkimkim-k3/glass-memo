@@ -1,4 +1,4 @@
-# 📝 글래스 메모장 (Glass Memo) v0.2.0
+# 📝 글래스 메모장 (Glass Memo) v0.3.0
 
 리퀴드 글래스(WebGL 셰이더) 스타일의 Windows 데스크톱 메모장입니다. **Liquid Note** 디자인으로 새 단장해, 진짜 화면 위에 둥둥 떠 있는 **투명·무테두리 창**, **전역 단축키(`Ctrl+Shift+M`)**, **클릭 통과 잠금**, 카테고리와 체크리스트·메모·혼합 편집, 드래그/↑↓ 순서 정렬을 담았습니다.
 [Tauri v2](https://v2.tauri.app/)로 감싸 Windows 네이티브 앱(`.exe` / `.msi`)으로 제공합니다.
@@ -10,14 +10,21 @@
 
 ## 다운로드 및 설치 (GitHub Releases)
 
-1. 이 저장소 오른쪽의 **Releases** → 최신 릴리스(`v0.2.0`)로 이동합니다.
+1. 이 저장소 오른쪽의 **Releases** → 최신 릴리스(`v0.3.0`)로 이동합니다.
 2. 아래 설치 파일 중 하나를 내려받습니다.
-   - **`Glass.Memo_0.2.0_x64-setup.exe`** (NSIS 설치 프로그램, 추천)
-   - `Glass.Memo_0.2.0_x64_ko-KR.msi` (MSI 설치 패키지 — 한국어 설치 UI)
+   - **`Glass.Memo_0.3.0_x64-setup.exe`** (NSIS 설치 프로그램, 추천)
+   - `Glass.Memo_0.3.0_x64_ko-KR.msi` (MSI 설치 패키지 — 한국어 설치 UI)
 3. 내려받은 파일을 실행하고 안내에 따라 설치합니다.
 4. **Windows의 PC 보호** 파란 경고 창(SmartScreen)이 뜨면 **추가 정보 → 실행**을 누릅니다.
 
 > 설치 없이 사용하고 싶다면 저장소의 `dist/index.html`을 브라우저(Chrome/Edge 등)에서 열어도 화면은 그대로 동작합니다. (투명 창·항상 위·전역 단축키·클릭 통과·트레이·최소화/숨기기는 Windows 앱에서만 동작합니다.)
+
+## v0.3.0 새 기능 (아이스 블루 아이콘 · 자동 업데이트)
+
+- **🧊 아이스 블루 리퀴드 글래스 아이콘**: 앱 아이콘(`.ico`, `.png`)을 아이스 블루 리퀴드 글래스 디자인으로 새로 만들었습니다.
+- **🔄 앱 내 자동 업데이트**: [Tauri 업데이터](https://v2.tauri.app/plugin/updater/)를 추가했습니다. 앱을 켜면 GitHub Releases의 `latest.json`을 조용히 확인하고, 새 버전이 있으면 하단 오른쪽의 **업데이트 확인** 버튼이 **새 버전 vX 업데이트**로 바뀝니다. 버튼을 누르면 내려받기 진행률을 보여 주고, 서명을 검증한 뒤 설치하고 앱을 다시 시작합니다. 새 버전이 없으면 `최신 버전입니다`라고 알려 줍니다.
+- **버전 표기**: 하단 오른쪽에 현재 버전(`v0.3.0`)이 표시됩니다. (브라우저에서 `dist/index.html`을 직접 열 때는 업데이트 버튼이 숨겨집니다.)
+- v0.2.0 이하에서 올라오는 경우에는 자동 업데이트 기능이 없으므로 v0.3.0 설치 파일을 한 번 직접 설치해야 하며, 그다음 버전부터 앱 안에서 업데이트됩니다.
 
 ## v0.2.0 새 기능 (Liquid Note)
 
@@ -45,12 +52,12 @@
 ├─ dist/
 │  └─ index.html            # 앱 화면 (Liquid Note 단일 HTML, WebGL 리퀴드 글래스 + Tauri 훅)
 ├─ src-tauri/
-│  ├─ Cargo.toml            # Tauri v2 (Rust) + 트레이·단일 실행·자동 실행·전역 단축키
+│  ├─ Cargo.toml            # Tauri v2 (Rust) + 트레이·단일 실행·자동 실행·전역 단축키·자동 업데이트
 │  ├─ build.rs
 │  ├─ tauri.conf.json       # 투명·무테두리 창 804×564, 항상 위 기본값, 번들(NSIS/MSI)·아이콘
-│  ├─ capabilities/default.json  # 창 이동·크기·표시/숨김·클릭 통과·전역 단축키 권한
+│  ├─ capabilities/default.json  # 창 이동·크기·표시/숨김·클릭 통과·전역 단축키·업데이트 권한
 │  ├─ icons/                # 앱 아이콘 (.ico, .png)
-│  └─ src/main.rs, lib.rs   # 트레이(열기/항상 위/클릭 통과 해제/종료), 항상 위 동기화, 창 투명도(Win32), 자동 실행 명령
+│  └─ src/main.rs, lib.rs   # 트레이(열기/항상 위/클릭 통과 해제/종료), 항상 위 동기화, 창 투명도(Win32), 자동 실행·업데이트 명령
 ├─ .github/workflows/release.yml   # GitHub Actions 자동 빌드·배포
 ├─ LICENSE                  # MIT
 └─ README.md
@@ -58,7 +65,7 @@
 
 ## 빌드 및 릴리스
 
-- `v*` 태그(예: `v0.2.0`)를 푸시하면 GitHub Actions(`windows-latest`)가 Tauri CLI로 빌드해 `.exe`(NSIS)와 `.msi` 설치파일을 GitHub Release에 자동 업로드합니다.
+- `v*` 태그(예: `v0.3.0`)를 푸시하면 GitHub Actions(`windows-latest`)가 Tauri CLI로 빌드해 `.exe`(NSIS)와 `.msi` 설치파일, 자동 업데이트용 서명(`.sig`)·`latest.json`을 GitHub Release에 자동 업로드합니다. 서명에는 저장소 Secret `TAURI_SIGNING_PRIVATE_KEY`·`TAURI_SIGNING_PRIVATE_KEY_PASSWORD`가 쓰입니다.
 - **로컬 빌드** (Windows + Rust + Node.js 필요):
 
   ```powershell
